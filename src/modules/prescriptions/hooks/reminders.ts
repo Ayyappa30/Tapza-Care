@@ -15,26 +15,38 @@ import { DoseTiming } from '@shared/types';
 export const MEDICINE_CHANNEL_ID = 'medicine-reminders';
 
 let handlerConfigured = false;
+let channelReady = false;
 
 export async function configureMedicineNotifications(): Promise<void> {
   if (!handlerConfigured) {
-    setNotificationHandler({
-      handleNotification: async () => ({
-        shouldShowBanner: true,
-        shouldShowList: true,
-        shouldPlaySound: true,
-        shouldSetBadge: false,
-      }),
-    });
-    handlerConfigured = true;
+    try {
+      setNotificationHandler({
+        handleNotification: async () => ({
+          shouldShowBanner: true,
+          shouldShowList: true,
+          shouldPlaySound: true,
+          shouldSetBadge: false,
+        }),
+      });
+      handlerConfigured = true;
+    } catch {
+      // Non-fatal in environments without native notification handler
+    }
   }
 
-  if (Platform.OS === 'android') {
-    await setNotificationChannelAsync(MEDICINE_CHANNEL_ID, {
-      name: 'Medicine Reminders',
-      importance: AndroidImportance.HIGH,
-      vibrationPattern: [0, 250, 250, 250],
-    });
+  if (Platform.OS === 'android' && !channelReady) {
+    try {
+      await setNotificationChannelAsync(MEDICINE_CHANNEL_ID, {
+        name: 'Medicine Reminders',
+        importance: AndroidImportance.HIGH,
+        vibrationPattern: [0, 250, 250, 250],
+      });
+      channelReady = true;
+    } catch {
+      // Expo Go Android SDK 53+ can throw inside NotificationChannelManagerModule;
+      // fall back cleanly to the default notification channel without crashing.
+      channelReady = false;
+    }
   }
 }
 
@@ -91,7 +103,7 @@ export async function toggleDailyTimingReminder(
     },
     trigger: {
       type: SchedulableTriggerInputTypes.DAILY,
-      channelId: MEDICINE_CHANNEL_ID,
+      ...(channelReady ? { channelId: MEDICINE_CHANNEL_ID } : {}),
       hour: currentEntry.hour,
       minute: currentEntry.minute,
     },
@@ -121,7 +133,7 @@ export async function sendQuickTestReminder(medicineName?: string): Promise<stri
     },
     trigger: {
       type: SchedulableTriggerInputTypes.TIME_INTERVAL,
-      channelId: MEDICINE_CHANNEL_ID,
+      ...(channelReady ? { channelId: MEDICINE_CHANNEL_ID } : {}),
       seconds: 5,
     },
   });

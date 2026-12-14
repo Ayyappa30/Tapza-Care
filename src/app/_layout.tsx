@@ -43,7 +43,9 @@ function StoreBackedProviders() {
 
 export default function RootLayout() {
   useEffect(() => {
-    void configureMedicineNotifications();
+    configureMedicineNotifications().catch(() => {
+      // Notification channel setup is best-effort on startup
+    });
   }, []);
 
   return (
