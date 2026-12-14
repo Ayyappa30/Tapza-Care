@@ -1,15 +1,18 @@
 {
   "expo": {
-    "name": "Tapza-Care",
-    "slug": "Tapza-Care",
+    "name": "Tapza Care",
+    "slug": "tapza-care",
     "version": "1.0.0",
+    "scheme": "tapzacare",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "automatic",
     "ios": {
-      "supportsTablet": true
+      "supportsTablet": true,
+      "bundleIdentifier": "com.tapza.care"
     },
     "android": {
+      "package": "com.tapza.care",
       "adaptiveIcon": {
         "backgroundColor": "#E6F4FE",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -19,7 +22,16 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "favicon": "./assets/favicon.png"
+      "favicon": "./assets/favicon.png",
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-image",
+      "expo-notifications"
+    ],
+    "experiments": {
+      "tsconfigPaths": true
     }
   }
 }
