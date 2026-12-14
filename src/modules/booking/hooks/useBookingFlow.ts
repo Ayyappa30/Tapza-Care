@@ -12,12 +12,15 @@ import {
 
 export type SheetPhase = 'confirm' | 'success' | 'conflict';
 
-export function useBookingFlow(doctorId: string) {
+export function useBookingFlow(initialDoctorId: string) {
   const { chaos, upsertBooking, replaceBooking, removeBooking } = useAppStore();
 
-  const [doctor, setDoctor] = useState<Doctor | null>(null);
+  const [activeDoctorId, setActiveDoctorId] = useState<string>(initialDoctorId);
+  const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [doctorLoading, setDoctorLoading] = useState<boolean>(true);
   const [doctorError, setDoctorError] = useState<string | null>(null);
+
+  const doctor = doctors.find((d) => d.id === activeDoctorId) ?? doctors[0] ?? null;
 
   const [selectedDate, setSelectedDateState] = useState<string>(() => formatDateIso(new Date()));
   const [slots, setSlots] = useState<Slot[]>([]);
@@ -35,24 +38,23 @@ export function useBookingFlow(doctorId: string) {
     setDoctorError(null);
     try {
       const list = await mockApi.getDoctors();
-      const found = list.find((d) => d.id === doctorId) ?? list[0] ?? null;
-      if (!found) {
+      setDoctors(list);
+      if (list.length === 0) {
         setDoctorError('Doctor profile could not be loaded.');
       }
-      setDoctor(found);
     } catch (err) {
       setDoctorError(err instanceof Error ? err.message : 'Unable to load doctor.');
     } finally {
       setDoctorLoading(false);
     }
-  }, [doctorId]);
+  }, []);
 
   const loadSlots = useCallback(
     async (dateIso: string) => {
       setSlotsLoading(true);
       setSlotsError(null);
       try {
-        const result = await mockApi.getSlots(doctorId, dateIso);
+        const result = await mockApi.getSlots(activeDoctorId, dateIso);
         setSlots(result);
       } catch (err) {
         setSlotsError(err instanceof Error ? err.message : 'Unable to load clinic slots.');
@@ -61,8 +63,16 @@ export function useBookingFlow(doctorId: string) {
         setSlotsLoading(false);
       }
     },
-    [doctorId]
+    [activeDoctorId]
   );
+
+  const selectDoctor = useCallback((nextDoctorId: string) => {
+    setActiveDoctorId(nextDoctorId);
+    setSelectedSlot(null);
+    setBookingError(null);
+    setSlotsLoading(true);
+    setSlotsError(null);
+  }, []);
 
   const setSelectedDate = useCallback(
     (nextDate: string) => {
@@ -79,9 +89,8 @@ export function useBookingFlow(doctorId: string) {
       .getDoctors()
       .then((list) => {
         if (!active) return;
-        const found = list.find((d) => d.id === doctorId) ?? list[0] ?? null;
-        setDoctor(found);
-        setDoctorError(found ? null : 'Doctor profile could not be loaded.');
+        setDoctors(list);
+        setDoctorError(list.length > 0 ? null : 'Doctor profile could not be loaded.');
       })
       .catch((err) => {
         if (!active) return;
@@ -93,12 +102,12 @@ export function useBookingFlow(doctorId: string) {
     return () => {
       active = false;
     };
-  }, [doctorId]);
+  }, []);
 
   useEffect(() => {
     let active = true;
     mockApi
-      .getSlots(doctorId, selectedDate)
+      .getSlots(activeDoctorId, selectedDate)
       .then((result) => {
         if (!active) return;
         setSlots(result);
@@ -115,7 +124,7 @@ export function useBookingFlow(doctorId: string) {
     return () => {
       active = false;
     };
-  }, [doctorId, selectedDate]);
+  }, [activeDoctorId, selectedDate]);
 
   const openSlotSheet = useCallback((slot: Slot) => {
     if (!slot.available) return;
@@ -192,10 +201,12 @@ export function useBookingFlow(doctorId: string) {
 
   return {
     doctor,
+    doctors,
     doctorLoading,
     doctorError,
     selectedDate,
     setSelectedDate,
+    selectDoctor,
     slots,
     slotsLoading,
     slotsError,

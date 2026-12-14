@@ -13,6 +13,7 @@ export interface TranslationDictionary {
   noItemsTitle: string;
   noItemsSubtitle: string;
   bookAppointment: string;
+  selectDoctor: string;
   selectDate: string;
   selectSlot: string;
   pickSlotPrompt: string;
@@ -76,6 +77,7 @@ export const TRANSLATIONS: Record<SupportedLocale, TranslationDictionary> = {
     noItemsTitle: 'Nothing here right now',
     noItemsSubtitle: 'Try switching category or refreshing the clinic catalog.',
     bookAppointment: 'Book Appointment',
+    selectDoctor: 'Choose Doctor',
     selectDate: '1. Select Date',
     selectSlot: '2. Choose Time Slot',
     pickSlotPrompt: 'Tap a time slot to open confirmation sheet',
@@ -137,6 +139,7 @@ export const TRANSLATIONS: Record<SupportedLocale, TranslationDictionary> = {
     noItemsTitle: 'ప్రస్తుతం వివరాలు లేవు',
     noItemsSubtitle: 'దయచేసి మరో విభాగాన్ని ఎంచుకోండి లేదా రిఫ్రెష్ చేయండి.',
     bookAppointment: 'అపాయింట్‌మెంట్ బుక్ చేయండి',
+    selectDoctor: 'డాక్టర్‌ను ఎంచుకోండి',
     selectDate: '1. తేదీని ఎంచుకోండి',
     selectSlot: '2. సమయం ఎంచుకోండి',
     pickSlotPrompt: 'సమయాన్ని నొక్కి నిర్ధారించండి',
@@ -198,6 +201,7 @@ export const TRANSLATIONS: Record<SupportedLocale, TranslationDictionary> = {
     noItemsTitle: 'अभी कुछ उपलब्ध नहीं है',
     noItemsSubtitle: 'कृपया दूसरी श्रेणी चुनें या रीफ़्रेश करें।',
     bookAppointment: 'अपॉइंटमेंट बुक करें',
+    selectDoctor: 'डॉक्टर चुनें',
     selectDate: '1. तारीख चुनें',
     selectSlot: '2. समय चुनें',
     pickSlotPrompt: 'पुष्टि करने के लिए समय चुनें',

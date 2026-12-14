@@ -36,10 +36,12 @@ export function BookingScreen({
 
   const {
     doctor,
+    doctors,
     doctorLoading,
     doctorError,
     selectedDate,
     setSelectedDate,
+    selectDoctor,
     slots,
     slotsLoading,
     slotsError,
@@ -207,6 +209,96 @@ export function BookingScreen({
             ) : null}
           </View>
         )}
+
+        {doctors.length > 1 ? (
+          <View style={{ gap: theme.spacing.xs }}>
+            <Text
+              style={{
+                color: theme.colors.textPrimary,
+                fontSize: theme.typography.h3,
+                fontWeight: '700',
+              }}
+            >
+              {t.selectDoctor}
+            </Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{ gap: theme.spacing.xs }}
+            >
+              {doctors.map((item) => {
+                const isSelected = doctor?.id === item.id;
+                return (
+                  <Pressable
+                    key={item.id}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isSelected }}
+                    accessibilityLabel={`${item.name}, ${item.specialty}, ${formatInr(item.feeInr)}`}
+                    onPress={() => {
+                      if (!isSelected) {
+                        void Haptics.selectionAsync();
+                        selectDoctor(item.id);
+                      }
+                    }}
+                    style={({ pressed }) => [
+                      styles.doctorChip,
+                      {
+                        minHeight: theme.touchTarget.min,
+                        backgroundColor: isSelected
+                          ? theme.colors.primary
+                          : theme.colors.surface,
+                        borderColor: isSelected
+                          ? theme.colors.primary
+                          : theme.colors.border,
+                        borderRadius: theme.radius.md,
+                        paddingHorizontal: theme.spacing.sm,
+                        paddingVertical: theme.spacing.xs,
+                        opacity: pressed ? 0.85 : 1,
+                      },
+                    ]}
+                  >
+                    <Image
+                      source={{ uri: item.photoUrl }}
+                      style={[
+                        styles.chipAvatar,
+                        {
+                          borderRadius: theme.radius.pill,
+                          backgroundColor: theme.colors.surfaceAlt,
+                        },
+                      ]}
+                      contentFit="cover"
+                    />
+                    <View>
+                      <Text
+                        numberOfLines={1}
+                        style={{
+                          color: isSelected
+                            ? theme.colors.onPrimary
+                            : theme.colors.textPrimary,
+                          fontSize: theme.typography.caption,
+                          fontWeight: '700',
+                        }}
+                      >
+                        {item.name}
+                      </Text>
+                      <Text
+                        numberOfLines={1}
+                        style={{
+                          color: isSelected
+                            ? theme.colors.onPrimary
+                            : theme.colors.textSecondary,
+                          fontSize: theme.typography.micro,
+                        }}
+                      >
+                        {item.specialty} • {formatInr(item.feeInr)}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </ScrollView>
+          </View>
+        ) : null}
 
         <View style={{ gap: theme.spacing.sm }}>
           <Text
@@ -422,6 +514,16 @@ const styles = StyleSheet.create({
   avatar: {
     width: 72,
     height: 72,
+  },
+  doctorChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    gap: 8,
+  },
+  chipAvatar: {
+    width: 32,
+    height: 32,
   },
   serviceTag: {
     borderWidth: 1,
