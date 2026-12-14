@@ -1,0 +1,213 @@
+import { useCallback, useEffect, useState } from 'react';
+import * as Haptics from 'expo-haptics';
+import { ApiError, mockApi } from '@core/api';
+import { useAppStore } from '@core/store';
+import { Booking, Doctor, Slot } from '@shared/types';
+import { formatDateIso } from '@shared/utils';
+import {
+  createOptimisticBooking,
+  markSlotUnavailable,
+  restoreSlotAvailable,
+} from './bookingState';
+
+export type SheetPhase = 'confirm' | 'success' | 'conflict';
+
+export function useBookingFlow(doctorId: string) {
+  const { chaos, upsertBooking, replaceBooking, removeBooking } = useAppStore();
+
+  const [doctor, setDoctor] = useState<Doctor | null>(null);
+  const [doctorLoading, setDoctorLoading] = useState<boolean>(true);
+  const [doctorError, setDoctorError] = useState<string | null>(null);
+
+  const [selectedDate, setSelectedDateState] = useState<string>(() => formatDateIso(new Date()));
+  const [slots, setSlots] = useState<Slot[]>([]);
+  const [slotsLoading, setSlotsLoading] = useState<boolean>(true);
+  const [slotsError, setSlotsError] = useState<string | null>(null);
+
+  const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null);
+  const [sheetPhase, setSheetPhase] = useState<SheetPhase>('confirm');
+  const [activeBooking, setActiveBooking] = useState<Booking | null>(null);
+  const [bookingError, setBookingError] = useState<string | null>(null);
+  const [reconciling, setReconciling] = useState<boolean>(false);
+
+  const loadDoctor = useCallback(async () => {
+    setDoctorLoading(true);
+    setDoctorError(null);
+    try {
+      const list = await mockApi.getDoctors();
+      const found = list.find((d) => d.id === doctorId) ?? list[0] ?? null;
+      if (!found) {
+        setDoctorError('Doctor profile could not be loaded.');
+      }
+      setDoctor(found);
+    } catch (err) {
+      setDoctorError(err instanceof Error ? err.message : 'Unable to load doctor.');
+    } finally {
+      setDoctorLoading(false);
+    }
+  }, [doctorId]);
+
+  const loadSlots = useCallback(
+    async (dateIso: string) => {
+      setSlotsLoading(true);
+      setSlotsError(null);
+      try {
+        const result = await mockApi.getSlots(doctorId, dateIso);
+        setSlots(result);
+      } catch (err) {
+        setSlotsError(err instanceof Error ? err.message : 'Unable to load clinic slots.');
+        setSlots([]);
+      } finally {
+        setSlotsLoading(false);
+      }
+    },
+    [doctorId]
+  );
+
+  const setSelectedDate = useCallback(
+    (nextDate: string) => {
+      setSelectedDateState(nextDate);
+      setSlotsLoading(true);
+      setSlotsError(null);
+    },
+    []
+  );
+
+  useEffect(() => {
+    let active = true;
+    mockApi
+      .getDoctors()
+      .then((list) => {
+        if (!active) return;
+        const found = list.find((d) => d.id === doctorId) ?? list[0] ?? null;
+        setDoctor(found);
+        setDoctorError(found ? null : 'Doctor profile could not be loaded.');
+      })
+      .catch((err) => {
+        if (!active) return;
+        setDoctorError(err instanceof Error ? err.message : 'Unable to load doctor.');
+      })
+      .finally(() => {
+        if (active) setDoctorLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [doctorId]);
+
+  useEffect(() => {
+    let active = true;
+    mockApi
+      .getSlots(doctorId, selectedDate)
+      .then((result) => {
+        if (!active) return;
+        setSlots(result);
+        setSlotsError(null);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setSlotsError(err instanceof Error ? err.message : 'Unable to load clinic slots.');
+        setSlots([]);
+      })
+      .finally(() => {
+        if (active) setSlotsLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [doctorId, selectedDate]);
+
+  const openSlotSheet = useCallback((slot: Slot) => {
+    if (!slot.available) return;
+    setSelectedSlot(slot);
+    setSheetPhase('confirm');
+    setBookingError(null);
+    setActiveBooking(null);
+  }, []);
+
+  const closeSlotSheet = useCallback(() => {
+    setSelectedSlot(null);
+    setBookingError(null);
+  }, []);
+
+  const confirmSelectedSlot = useCallback(async () => {
+    if (!doctor || !selectedSlot) return;
+
+    const slot = selectedSlot;
+    const optimistic = createOptimisticBooking(doctor, slot, chaos.simulateOffline);
+
+    // 1. Instant optimistic UI update
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    setActiveBooking(optimistic);
+    setSheetPhase('success');
+    setBookingError(null);
+    upsertBooking(optimistic);
+    setSlots((prev) => markSlotUnavailable(prev, slot.id));
+
+    if (chaos.simulateOffline) {
+      return;
+    }
+
+    // 2. Reconcile in background with POST /bookings
+    setReconciling(true);
+    try {
+      const confirmed = await mockApi.createBooking({
+        doctorId: doctor.id,
+        slotId: slot.id,
+        startsAt: slot.startsAt,
+        endsAt: slot.endsAt,
+      });
+      replaceBooking(optimistic.id, confirmed);
+      setActiveBooking(confirmed);
+    } catch (err) {
+      // Rollback optimistic booking & show conflict/error state
+      removeBooking(optimistic.id);
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+
+      const isConflict = err instanceof ApiError && err.code === 'CONFLICT';
+      if (!isConflict) {
+        setSlots((prev) => restoreSlotAvailable(prev, slot.id));
+      } else {
+        void loadSlots(selectedDate);
+      }
+
+      setActiveBooking(null);
+      setSheetPhase('conflict');
+      setBookingError(
+        err instanceof Error ? err.message : 'Could not confirm slot. Please try again.'
+      );
+    } finally {
+      setReconciling(false);
+    }
+  }, [
+    chaos.simulateOffline,
+    doctor,
+    loadSlots,
+    removeBooking,
+    replaceBooking,
+    selectedDate,
+    selectedSlot,
+    upsertBooking,
+  ]);
+
+  return {
+    doctor,
+    doctorLoading,
+    doctorError,
+    selectedDate,
+    setSelectedDate,
+    slots,
+    slotsLoading,
+    slotsError,
+    selectedSlot,
+    sheetPhase,
+    activeBooking,
+    bookingError,
+    reconciling,
+    reloadDoctor: loadDoctor,
+    reloadSlots: () => loadSlots(selectedDate),
+    openSlotSheet,
+    closeSlotSheet,
+    confirmSelectedSlot,
+  };
+}
