@@ -1,6 +1,5 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
-  Linking,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -8,6 +7,7 @@ import {
   Text,
   View,
 } from 'react-native';
+import * as ExpoLinking from 'expo-linking';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -43,9 +43,26 @@ export function ProfileScreen() {
     updateChaos,
   } = useAppStore();
 
+  const [deepLinkPreview, setDeepLinkPreview] = useState<string | null>(null);
+
   const handlePreset = (next: ConfigPresetId) => {
     void Haptics.selectionAsync();
     void switchPreset(next);
+  };
+
+  const handleOpenDeepLink = async (routePath: '/doctor/doc-2' | '/prescription/rx-1') => {
+    const url = ExpoLinking.createURL(routePath);
+    setDeepLinkPreview(url);
+    try {
+      const supported = await ExpoLinking.canOpenURL(url);
+      if (supported) {
+        await ExpoLinking.openURL(url);
+        return;
+      }
+    } catch {
+      // Fall back to direct Expo Router navigation if OS scheme is not registered
+    }
+    router.push(routePath);
   };
 
   return (
@@ -428,15 +445,26 @@ export function ProfileScreen() {
               label="Deep Link: Doctor"
               variant="secondary"
               style={{ flex: 1 }}
-              onPress={() => void Linking.openURL('tapzacare://doctor/doc-2')}
+              onPress={() => void handleOpenDeepLink('/doctor/doc-2')}
             />
             <AccessibleButton
               label="Deep Link: Rx"
               variant="secondary"
               style={{ flex: 1 }}
-              onPress={() => void Linking.openURL('tapzacare://prescription/rx-1')}
+              onPress={() => void handleOpenDeepLink('/prescription/rx-1')}
             />
           </View>
+
+          {deepLinkPreview ? (
+            <Text
+              style={{
+                color: theme.colors.textSecondary,
+                fontSize: theme.typography.micro,
+              }}
+            >
+              Resolved URI: {deepLinkPreview}
+            </Text>
+          ) : null}
         </View>
       </ScrollView>
     </View>
