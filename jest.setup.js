@@ -1,3 +1,61 @@
+jest.mock('react-native-worklets', () =>
+  require('react-native-worklets/src/mock')
+);
+
+jest.mock('react-native-reanimated', () => {
+  const { View, Text, Image, FlatList, ScrollView } = require('react-native');
+  return {
+    __esModule: true,
+    default: {
+      View,
+      Text,
+      Image,
+      FlatList,
+      ScrollView,
+      createAnimatedComponent: (Component) => Component,
+    },
+    View,
+    Text,
+    Image,
+    FlatList,
+    ScrollView,
+    createAnimatedComponent: (Component) => Component,
+    useSharedValue: (initial) => ({
+      value: initial,
+      get: () => initial,
+      set: jest.fn(),
+    }),
+    useAnimatedStyle: (updater) => {
+      try {
+        return updater();
+      } catch {
+        return {};
+      }
+    },
+    useAnimatedProps: (updater) => {
+      try {
+        return updater();
+      } catch {
+        return {};
+      }
+    },
+    useAnimatedScrollHandler: () => jest.fn(),
+    withTiming: (toValue) => toValue,
+    withSpring: (toValue) => toValue,
+    withRepeat: (anim) => anim,
+    withSequence: (...anims) => anims[0],
+    withDelay: (_delay, anim) => anim,
+    interpolate: (_val, _input, output) => output[0],
+    Extrapolation: { CLAMP: 'clamp' },
+    Easing: {
+      ease: jest.fn(),
+      cubic: jest.fn(),
+      out: (fn) => fn,
+      inOut: (fn) => fn,
+    },
+  };
+});
+
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
 );
