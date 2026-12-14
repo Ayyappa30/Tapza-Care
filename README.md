@@ -41,10 +41,11 @@ A calm, remote-config-driven React Native (Expo SDK 58 + Strict TypeScript) pati
 ## How to Run
 
 ### Prerequisites
-- Node.js `>= 22.13.0` recommended (Expo SDK 58)
+- Node.js `>= 22.13.0` (Expo SDK 58; `.nvmrc` is pinned to `22.19.0` — run `nvm use`)
 - Expo Go or Android Emulator / Device
 
 ```bash
+nvm use
 npm install
 npx expo start
 ```
