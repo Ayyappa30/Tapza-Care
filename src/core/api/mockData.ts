@@ -1,5 +1,5 @@
 import { Doctor, Prescription, Slot } from '@shared/types';
-import { formatDateIso } from '@shared/utils';
+import { formatDateIso, isSlotInPast } from '@shared/utils';
 
 export const MOCK_DOCTORS: Doctor[] = [
   {
@@ -68,9 +68,10 @@ const SLOT_WINDOWS = [
 export function buildSlotsForDoctorAndDate(
   doctorId: string,
   dateIso: string,
-  bookedSlotIds: ReadonlySet<string>
+  bookedSlotIds: ReadonlySet<string>,
+  now: Date = new Date()
 ): Slot[] {
-  const todayIso = formatDateIso(new Date());
+  const todayIso = formatDateIso(now);
   // Leave Sunday afternoons/late dates or specific pattern realistic;
   // mark one midday slot unavailable by default so users see disabled vs available states.
   const dateObj = new Date(`${dateIso}T00:00:00`);
@@ -83,15 +84,17 @@ export function buildSlotsForDoctorAndDate(
 
   return SLOT_WINDOWS.map((window, idx) => {
     const id = `${doctorId}_${dateIso}_${window.start.replace(':', '')}`;
+    const startsAt = `${dateIso}T${window.start}:00`;
+    const endsAt = `${dateIso}T${window.end}:00`;
     const preTaken = (dateIso === todayIso && idx === 1) || (idx === 4 && doctorId === 'doc-4');
     return {
       id,
       doctorId,
-      startsAt: `${dateIso}T${window.start}:00`,
-      endsAt: `${dateIso}T${window.end}:00`,
+      startsAt,
+      endsAt,
       available: !preTaken && !bookedSlotIds.has(id),
     };
-  });
+  }).filter((slot) => !isSlotInPast(slot.startsAt, now));
 }
 
 export const MOCK_PRESCRIPTIONS: Prescription[] = [

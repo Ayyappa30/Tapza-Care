@@ -36,16 +36,60 @@ export interface UpcomingDateOption {
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
 
-export function getUpcomingDates(count = 7, baseDate = new Date()): UpcomingDateOption[] {
+export const CLINIC_LAST_SLOT_TIME = '18:30';
+
+export function parseLocalDateTime(isoDateTime: string): Date | null {
+  const [datePart, timePart] = isoDateTime.split('T');
+  if (!datePart) return null;
+  const [yearStr, monthStr, dayStr] = datePart.split('-');
+  const year = Number(yearStr);
+  const month = Number(monthStr);
+  const day = Number(dayStr);
+  if (!year || !month || !day) return null;
+
+  if (!timePart) {
+    return new Date(year, month - 1, day, 0, 0, 0, 0);
+  }
+  const [hourStr, minuteStr, secStr] = timePart.split(':');
+  const hour = Number(hourStr ?? '0');
+  const minute = Number(minuteStr ?? '0');
+  const sec = Number(secStr ?? '0');
+  if (Number.isNaN(hour) || Number.isNaN(minute) || Number.isNaN(sec)) return null;
+  return new Date(year, month - 1, day, hour, minute, sec, 0);
+}
+
+export function isSlotInPast(startsAtIso: string, now: Date = new Date()): boolean {
+  const slotDate = parseLocalDateTime(startsAtIso);
+  if (!slotDate) return false;
+  return slotDate.getTime() <= now.getTime();
+}
+
+export function hasClinicDayEnded(
+  now: Date = new Date(),
+  lastSlotTime: string = CLINIC_LAST_SLOT_TIME
+): boolean {
+  const [hStr, mStr] = lastSlotTime.split(':');
+  const cutoffMinutes = Number(hStr ?? '18') * 60 + Number(mStr ?? '30');
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  return nowMinutes >= cutoffMinutes;
+}
+
+export function getUpcomingDates(
+  count = 7,
+  baseDate = new Date(),
+  lastSlotTime: string = CLINIC_LAST_SLOT_TIME
+): UpcomingDateOption[] {
+  const startOffset = hasClinicDayEnded(baseDate, lastSlotTime) ? 1 : 0;
   const results: UpcomingDateOption[] = [];
   for (let i = 0; i < count; i += 1) {
-    const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + i);
+    const offset = startOffset + i;
+    const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + offset);
     results.push({
       isoDate: formatDateIso(d),
       dayShort: WEEKDAYS[d.getDay()] ?? 'Day',
       dayNumber: String(d.getDate()),
       monthShort: MONTHS[d.getMonth()] ?? 'Mon',
-      isToday: i === 0,
+      isToday: offset === 0,
     });
   }
   return results;

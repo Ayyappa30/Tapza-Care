@@ -1,5 +1,6 @@
-import { ApiError, mockApi, MOCK_DOCTORS } from '@core/api';
+import { ApiError, buildSlotsForDoctorAndDate, mockApi, MOCK_DOCTORS } from '@core/api';
 import { Slot } from '@shared/types';
+import { getUpcomingDates } from '@shared/utils';
 import {
   bookingListReducer,
   createOptimisticBooking,
@@ -86,5 +87,25 @@ describe('booking optimistic state & mock reconciliation', () => {
       status: 409,
       code: 'CONFLICT',
     } satisfies Partial<ApiError>);
+  });
+
+  it('excludes past time slots on today and skips today once 18:30 has passed', () => {
+    const midday = new Date(2026, 11, 14, 11, 0, 0);
+    const middayDates = getUpcomingDates(3, midday);
+    expect(middayDates[0]?.isoDate).toBe('2026-12-14');
+    expect(middayDates[0]?.isToday).toBe(true);
+
+    const middaySlots = buildSlotsForDoctorAndDate('doc-1', '2026-12-14', new Set(), midday);
+    expect(middaySlots.map((s) => s.startsAt)).toEqual([
+      '2026-12-14T11:30:00',
+      '2026-12-14T16:30:00',
+      '2026-12-14T17:30:00',
+      '2026-12-14T18:30:00',
+    ]);
+
+    const lateNight = new Date(2026, 11, 14, 22, 13, 0);
+    const lateDates = getUpcomingDates(3, lateNight);
+    expect(lateDates[0]?.isoDate).toBe('2026-12-15');
+    expect(lateDates[0]?.isToday).toBe(false);
   });
 });

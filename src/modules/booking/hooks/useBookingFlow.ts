@@ -3,7 +3,7 @@ import * as Haptics from 'expo-haptics';
 import { ApiError, mockApi } from '@core/api';
 import { useAppStore } from '@core/store';
 import { Booking, Doctor, Slot } from '@shared/types';
-import { formatDateIso } from '@shared/utils';
+import { formatDateIso, getUpcomingDates } from '@shared/utils';
 import {
   createOptimisticBooking,
   markSlotUnavailable,
@@ -22,7 +22,9 @@ export function useBookingFlow(initialDoctorId: string) {
 
   const doctor = doctors.find((d) => d.id === activeDoctorId) ?? doctors[0] ?? null;
 
-  const [selectedDate, setSelectedDateState] = useState<string>(() => formatDateIso(new Date()));
+  const [selectedDate, setSelectedDateState] = useState<string>(
+    () => getUpcomingDates(1)[0]?.isoDate ?? formatDateIso(new Date())
+  );
   const [slots, setSlots] = useState<Slot[]>([]);
   const [slotsLoading, setSlotsLoading] = useState<boolean>(true);
   const [slotsError, setSlotsError] = useState<string | null>(null);
