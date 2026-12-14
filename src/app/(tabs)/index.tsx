@@ -1,9 +1,5 @@
-import { Text, View } from 'react-native';
+import { HomeScreen } from '@modules/home';
 
 export default function HomeRoute() {
-  return (
-    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
-      <Text>Tapza Care</Text>
-    </View>
-  );
+  return <HomeScreen />;
 }
