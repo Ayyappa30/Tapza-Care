@@ -10,13 +10,13 @@ import {
 import * as ExpoLinking from 'expo-linking';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppStore } from '@core/store';
 import { useTheme } from '@core/theme';
 import { useI18n } from '@core/i18n';
 import { AccessibleButton } from '@shared/components';
 import { ConfigPresetId, SupportedLocale } from '@shared/types';
+import { triggerSelectionHaptic } from '@shared/utils';
 
 const LATENCY_OPTIONS = [0, 400, 1500, 3000] as const;
 
@@ -46,7 +46,7 @@ export function ProfileScreen() {
   const [deepLinkPreview, setDeepLinkPreview] = useState<string | null>(null);
 
   const handlePreset = (next: ConfigPresetId) => {
-    void Haptics.selectionAsync();
+    triggerSelectionHaptic();
     void switchPreset(next);
   };
 
@@ -234,7 +234,7 @@ export function ProfileScreen() {
             <Switch
               value={colorScheme === 'dark'}
               onValueChange={() => {
-                void Haptics.selectionAsync();
+                triggerSelectionHaptic();
                 toggleColorScheme();
               }}
               trackColor={{
@@ -278,7 +278,7 @@ export function ProfileScreen() {
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
                   onPress={() => {
-                    void Haptics.selectionAsync();
+                    triggerSelectionHaptic();
                     setLocale(lang.code);
                   }}
                   style={[
@@ -350,7 +350,7 @@ export function ProfileScreen() {
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
                   onPress={() => {
-                    void Haptics.selectionAsync();
+                    triggerSelectionHaptic();
                     updateChaos({ latencyMs: ms });
                   }}
                   style={[
@@ -495,7 +495,7 @@ function ChaosSwitchRow({
       <Switch
         value={value}
         onValueChange={(next) => {
-          void Haptics.selectionAsync();
+          triggerSelectionHaptic();
           onToggle(next);
         }}
         trackColor={{

@@ -1,9 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
-import * as Haptics from 'expo-haptics';
 import { ApiError, mockApi } from '@core/api';
 import { useAppStore } from '@core/store';
 import { Booking, Doctor, Slot } from '@shared/types';
-import { formatDateIso, getUpcomingDates } from '@shared/utils';
+import {
+  formatDateIso,
+  getUpcomingDates,
+  triggerErrorHaptic,
+  triggerSuccessHaptic,
+} from '@shared/utils';
 import {
   createOptimisticBooking,
   markSlotUnavailable,
@@ -148,7 +152,7 @@ export function useBookingFlow(initialDoctorId: string) {
     const optimistic = createOptimisticBooking(doctor, slot, chaos.simulateOffline);
 
     // 1. Instant optimistic UI update
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    triggerSuccessHaptic();
     setActiveBooking(optimistic);
     setSheetPhase('success');
     setBookingError(null);
@@ -173,7 +177,7 @@ export function useBookingFlow(initialDoctorId: string) {
     } catch (err) {
       // Rollback optimistic booking & show conflict/error state
       removeBooking(optimistic.id);
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+      triggerErrorHaptic();
 
       const isConflict = err instanceof ApiError && err.code === 'CONFLICT';
       if (!isConflict) {

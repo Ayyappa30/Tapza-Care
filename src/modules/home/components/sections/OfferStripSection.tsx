@@ -1,10 +1,9 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { useTheme } from '@core/theme';
 import { OfferStripItem } from '@shared/types';
-import { hexWithAlpha, resolveIconName } from '@shared/utils';
+import { hexWithAlpha, resolveIconName, triggerSelectionHaptic } from '@shared/utils';
 
 interface OfferStripSectionProps {
   items: unknown[];
@@ -26,7 +25,7 @@ export function OfferStripSection({
       accessibilityRole="button"
       accessibilityLabel={offer.message}
       onPress={() => {
-        void Haptics.selectionAsync();
+        triggerSelectionHaptic();
         onPressOffer(offer.doctorId ?? 'doc-1');
       }}
       style={({ pressed }) => [

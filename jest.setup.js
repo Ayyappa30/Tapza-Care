@@ -64,6 +64,7 @@ jest.mock('expo-haptics', () => ({
   impactAsync: jest.fn(() => Promise.resolve()),
   notificationAsync: jest.fn(() => Promise.resolve()),
   selectionAsync: jest.fn(() => Promise.resolve()),
+  performAndroidHapticsAsync: jest.fn(() => Promise.resolve()),
   ImpactFeedbackStyle: {
     Light: 'light',
     Medium: 'medium',
@@ -73,6 +74,13 @@ jest.mock('expo-haptics', () => ({
     Success: 'success',
     Warning: 'warning',
     Error: 'error',
+  },
+  AndroidHaptics: {
+    Virtual_Key: 'virtual-key',
+    Context_Click: 'context-click',
+    Confirm: 'confirm',
+    Reject: 'reject',
+    Long_Press: 'long-press',
   },
 }));
 

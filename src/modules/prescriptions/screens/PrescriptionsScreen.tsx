@@ -9,14 +9,18 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { makeDoseKey, useAppStore } from '@core/store';
 import { useTheme } from '@core/theme';
 import { useI18n } from '@core/i18n';
 import { AccessibleButton, SkeletonBox, StateNotice } from '@shared/components';
 import { DoseTiming, Prescription } from '@shared/types';
-import { formatDateIso, formatHumanDate } from '@shared/utils';
+import {
+  formatDateIso,
+  formatHumanDate,
+  triggerImpactHaptic,
+  triggerSelectionHaptic,
+} from '@shared/utils';
 import { sendQuickTestReminder, toggleDailyTimingReminder } from '../hooks/reminders';
 import { countTotalDoses, usePrescriptions } from '../hooks/usePrescriptions';
 
@@ -43,7 +47,7 @@ export function PrescriptionsScreen() {
   const todayIso = useMemo(() => formatDateIso(new Date()), []);
 
   const handleToggleReminder = async (timing: DoseTiming) => {
-    void Haptics.selectionAsync();
+    triggerSelectionHaptic();
     try {
       const updated = await toggleDailyTimingReminder(timing, reminders[timing]);
       updateReminderEntry(timing, updated);
@@ -60,7 +64,7 @@ export function PrescriptionsScreen() {
   };
 
   const handleSendTestReminder = async () => {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    triggerImpactHaptic();
     try {
       await sendQuickTestReminder(prescriptions[0]?.medicines[0]?.name);
       setReminderNotice('Test medicine reminder scheduled — watch for notification in 5 seconds!');
@@ -87,7 +91,7 @@ export function PrescriptionsScreen() {
         accessibilityRole="button"
         accessibilityLabel={`${item.diagnosis ?? 'Prescription'} by ${item.doctorName}`}
         onPress={() => {
-          void Haptics.selectionAsync();
+          triggerSelectionHaptic();
           router.push({
             pathname: '/prescription/[id]',
             params: { id: item.id },

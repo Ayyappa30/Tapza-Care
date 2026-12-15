@@ -2,12 +2,11 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { useTheme } from '@core/theme';
 import { useI18n } from '@core/i18n';
 import { StateNotice } from '@shared/components';
 import { ServiceGridItem } from '@shared/types';
-import { formatInr } from '@shared/utils';
+import { formatInr, triggerImpactHaptic } from '@shared/utils';
 
 interface ServiceGridSectionProps {
   title?: string;
@@ -66,7 +65,7 @@ export function ServiceGridSection({
               accessibilityRole="button"
               accessibilityLabel={`${service.name}, ${formatInr(service.priceInr)}`}
               onPress={() => {
-                void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                triggerImpactHaptic();
                 onBookService(service);
               }}
               style={({ pressed }) => [

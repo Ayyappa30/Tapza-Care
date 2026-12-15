@@ -9,12 +9,16 @@ import {
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@core/theme';
 import { useI18n } from '@core/i18n';
 import { SkeletonBox, StateNotice } from '@shared/components';
-import { formatInr, formatTimeFromIso, getUpcomingDates } from '@shared/utils';
+import {
+  formatInr,
+  formatTimeFromIso,
+  getUpcomingDates,
+  triggerSelectionHaptic,
+} from '@shared/utils';
 import { SlotBottomSheet } from '../components/SlotBottomSheet';
 import { useBookingFlow } from '../hooks/useBookingFlow';
 
@@ -236,7 +240,7 @@ export function BookingScreen({
                     accessibilityLabel={`${item.name}, ${item.specialty}, ${formatInr(item.feeInr)}`}
                     onPress={() => {
                       if (!isSelected) {
-                        void Haptics.selectionAsync();
+                        triggerSelectionHaptic();
                         selectDoctor(item.id);
                       }
                     }}
@@ -324,7 +328,7 @@ export function BookingScreen({
                   accessibilityState={{ selected: isSelected }}
                   accessibilityLabel={`${d.dayShort} ${d.dayNumber} ${d.monthShort}`}
                   onPress={() => {
-                    void Haptics.selectionAsync();
+                    triggerSelectionHaptic();
                     setSelectedDate(d.isoDate);
                   }}
                   style={({ pressed }) => [
@@ -430,7 +434,7 @@ export function BookingScreen({
                       disabled ? t.slotTaken : t.availableSlots
                     }`}
                     onPress={() => {
-                      void Haptics.selectionAsync();
+                      triggerSelectionHaptic();
                       openSlotSheet(slot);
                     }}
                     style={({ pressed }) => [

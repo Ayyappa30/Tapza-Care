@@ -7,8 +7,8 @@ import {
   Text,
   ViewStyle,
 } from 'react-native';
-import * as Haptics from 'expo-haptics';
 import { useTheme } from '@core/theme';
+import { triggerImpactHaptic } from '@shared/utils';
 
 type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost';
 
@@ -55,7 +55,7 @@ export function AccessibleButton({
 
   const handlePress = () => {
     if (disabled || loading) return;
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    triggerImpactHaptic();
     onPress();
   };
 

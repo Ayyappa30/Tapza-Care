@@ -2,14 +2,18 @@ import React, { useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { makeDoseKey, useAppStore } from '@core/store';
 import { useTheme } from '@core/theme';
 import { useI18n } from '@core/i18n';
 import { SkeletonBox, StateNotice } from '@shared/components';
 import { DoseTiming } from '@shared/types';
-import { formatDateIso, formatHumanDate } from '@shared/utils';
+import {
+  formatDateIso,
+  formatHumanDate,
+  triggerSelectionHaptic,
+  triggerSuccessHaptic,
+} from '@shared/utils';
 import { toggleDailyTimingReminder } from '../hooks/reminders';
 import {
   countTotalDoses,
@@ -62,7 +66,7 @@ export function PrescriptionDetailScreen({ prescriptionId }: PrescriptionDetailS
   }, [doseTakenMap, prescription, todayIso]);
 
   const handleToggleTimingReminder = async (timing: DoseTiming, medNames: string[]) => {
-    void Haptics.selectionAsync();
+    triggerSelectionHaptic();
     try {
       const updated = await toggleDailyTimingReminder(
         timing,
@@ -362,9 +366,7 @@ export function PrescriptionDetailScreen({ prescriptionId }: PrescriptionDetailS
                             isTaken ? t.takenLabel : t.markTaken
                           }`}
                           onPress={() => {
-                            void Haptics.notificationAsync(
-                              Haptics.NotificationFeedbackType.Success
-                            );
+                            triggerSuccessHaptic();
                             toggleDoseTaken(todayIso, prescription.id, med.id, timing);
                           }}
                           style={({ pressed }) => [

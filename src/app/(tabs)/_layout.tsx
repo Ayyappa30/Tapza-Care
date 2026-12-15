@@ -3,12 +3,11 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { Href } from 'expo-router';
 import { TabList, Tabs, TabSlot, TabTrigger, TabTriggerSlotProps } from 'expo-router/ui';
-import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppStore } from '@core/store';
 import { useTheme } from '@core/theme';
 import { TabScreen } from '@shared/types';
-import { resolveIconName } from '@shared/utils';
+import { resolveIconName, triggerSelectionHaptic } from '@shared/utils';
 
 const SCREEN_TO_HREF: Record<TabScreen, Href> = {
   home: '/(tabs)',
@@ -39,7 +38,7 @@ function ConfigTabButton({
       accessibilityState={{ selected: Boolean(isFocused) }}
       accessibilityLabel={label}
       onPress={(e) => {
-        void Haptics.selectionAsync();
+        triggerSelectionHaptic();
         onPress?.(e);
       }}
       style={[

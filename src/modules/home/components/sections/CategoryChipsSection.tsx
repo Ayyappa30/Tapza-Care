@@ -1,10 +1,9 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { useTheme } from '@core/theme';
 import { CategoryChipItem } from '@shared/types';
-import { resolveIconName } from '@shared/utils';
+import { resolveIconName, triggerSelectionHaptic } from '@shared/utils';
 
 interface CategoryChipsSectionProps {
   title?: string;
@@ -54,7 +53,7 @@ export function CategoryChipsSection({
               accessibilityState={{ selected: isSelected }}
               accessibilityLabel={chip.label}
               onPress={() => {
-                void Haptics.selectionAsync();
+                triggerSelectionHaptic();
                 onSelectCategory(chip.filterKey);
               }}
               style={({ pressed }) => [

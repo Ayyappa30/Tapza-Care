@@ -7,11 +7,11 @@ import Animated, {
   SharedValue,
   useAnimatedStyle,
 } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '@core/theme';
 import { useI18n } from '@core/i18n';
 import { ConfigPresetId } from '@shared/types';
+import { triggerSelectionHaptic } from '@shared/utils';
 
 interface CollapsibleHeaderProps {
   scrollY: SharedValue<number>;
@@ -47,7 +47,7 @@ export function CollapsibleHeader({
   });
 
   const handleTogglePreset = () => {
-    void Haptics.selectionAsync();
+    triggerSelectionHaptic();
     onSwitchPreset(presetId === 'normal' ? 'festival' : 'normal');
   };
 

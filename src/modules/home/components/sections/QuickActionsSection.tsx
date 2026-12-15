@@ -1,10 +1,9 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { useTheme } from '@core/theme';
 import { QuickActionItem, TabScreen } from '@shared/types';
-import { resolveIconName } from '@shared/utils';
+import { resolveIconName, triggerImpactHaptic } from '@shared/utils';
 
 interface QuickActionsSectionProps {
   title?: string;
@@ -45,7 +44,7 @@ export function QuickActionsSection({
             accessibilityRole="button"
             accessibilityLabel={action.label}
             onPress={() => {
-              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              triggerImpactHaptic();
               if (action.route === 'book_now') {
                 onBookDoctor(action.doctorId ?? 'doc-1');
               } else {

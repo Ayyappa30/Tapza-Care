@@ -2,11 +2,10 @@ import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Image } from 'expo-image';
 import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
 import { useTheme } from '@core/theme';
 import { useI18n } from '@core/i18n';
 import { DoctorCarouselItem } from '@shared/types';
-import { formatInr } from '@shared/utils';
+import { formatInr, triggerImpactHaptic } from '@shared/utils';
 
 interface DoctorCarouselSectionProps {
   title?: string;
@@ -50,7 +49,7 @@ export function DoctorCarouselSection({
             accessibilityRole="button"
             accessibilityLabel={`${doc.name}, ${doc.specialty}, ${formatInr(doc.feeInr)}`}
             onPress={() => {
-              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              triggerImpactHaptic();
               onSelectDoctor(doc.doctorId);
             }}
             style={({ pressed }) => [
