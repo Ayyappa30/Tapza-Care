@@ -48,105 +48,103 @@ const DEFAULT_CONTROLS: MockApiControlState = {
   forceNextBookingConflict: false,
 };
 
-class MockBackend {
-  private controls: MockApiControlState = { ...DEFAULT_CONTROLS };
-  private bookedSlotIds = new Set<string>();
-  private customConfigOverride: LayoutConfig | null = null;
+export function createMockBackend() {
+  let controls: MockApiControlState = { ...DEFAULT_CONTROLS };
+  let bookedSlotIds = new Set<string>();
+  let customConfigOverride: LayoutConfig | null = null;
 
-  getControls(): MockApiControlState {
-    return { ...this.controls };
-  }
+  const getControls = (): MockApiControlState => ({ ...controls });
 
-  setControls(patch: Partial<MockApiControlState>): MockApiControlState {
-    this.controls = { ...this.controls, ...patch };
-    return this.getControls();
-  }
+  const setControls = (patch: Partial<MockApiControlState>): MockApiControlState => {
+    controls = { ...controls, ...patch };
+    return getControls();
+  };
 
-  resetBookedSlots(slotIds: string[] = []): void {
-    this.bookedSlotIds = new Set(slotIds);
-  }
+  const resetBookedSlots = (slotIds: string[] = []): void => {
+    bookedSlotIds = new Set(slotIds);
+  };
 
-  markSlotTaken(slotId: string): void {
-    this.bookedSlotIds.add(slotId);
-  }
+  const markSlotTaken = (slotId: string): void => {
+    bookedSlotIds.add(slotId);
+  };
 
-  setCustomConfigOverride(config: LayoutConfig | null): void {
-    this.customConfigOverride = config;
-  }
+  const setCustomConfigOverride = (config: LayoutConfig | null): void => {
+    customConfigOverride = config;
+  };
 
-  private async simulateNetwork(): Promise<void> {
-    if (this.controls.latencyMs > 0) {
-      await new Promise((resolve) => setTimeout(resolve, this.controls.latencyMs));
+  const simulateNetwork = async (): Promise<void> => {
+    if (controls.latencyMs > 0) {
+      await new Promise((resolve) => setTimeout(resolve, controls.latencyMs));
     }
-    if (this.controls.simulateOffline) {
+    if (controls.simulateOffline) {
       throw new ApiError(0, 'NETWORK_OFFLINE', 'No internet connection. Showing cached data.');
     }
-    if (this.controls.simulateFailure) {
+    if (controls.simulateFailure) {
       throw new ApiError(503, 'SERVER_ERROR', 'Clinic server temporarily unavailable (503).');
     }
-  }
+  };
 
   /**
    * GET /config
    */
-  async getConfig(preset: ConfigPresetId = 'normal'): Promise<LayoutConfig> {
-    await this.simulateNetwork();
+  const getConfig = async (preset: ConfigPresetId = 'normal'): Promise<LayoutConfig> => {
+    await simulateNetwork();
     const raw =
-      this.customConfigOverride ??
+      customConfigOverride ??
       (preset === 'festival' ? FESTIVAL_DAY_CONFIG : NORMAL_DAY_CONFIG);
     const validated = validateLayoutConfig(raw);
     if (!validated.ok) {
       throw new ApiError(500, 'INVALID_CONFIG', validated.errors.join('; '));
     }
     return validated.data;
-  }
+  };
 
   /**
    * GET /doctors
    */
-  async getDoctors(): Promise<Doctor[]> {
-    await this.simulateNetwork();
-    if (this.controls.simulateEmptyData) {
+  const getDoctors = async (): Promise<Doctor[]> => {
+    await simulateNetwork();
+    if (controls.simulateEmptyData) {
       return [];
     }
     return MOCK_DOCTORS.map((d) => ({ ...d, languages: [...d.languages] }));
-  }
+  };
 
   /**
    * GET /slots?doctorId=&date=YYYY-MM-DD
    */
-  async getSlots(doctorId: string, date: string): Promise<Slot[]> {
-    await this.simulateNetwork();
-    if (this.controls.simulateEmptyData) {
+  const getSlots = async (doctorId: string, date: string): Promise<Slot[]> => {
+    await simulateNetwork();
+    if (controls.simulateEmptyData) {
       return [];
     }
     const doctor = MOCK_DOCTORS.find((d) => d.id === doctorId);
     if (!doctor) {
       throw new ApiError(404, 'NOT_FOUND', 'Doctor not found.');
     }
-    return buildSlotsForDoctorAndDate(doctorId, date, this.bookedSlotIds);
-  }
+    return buildSlotsForDoctorAndDate(doctorId, date, bookedSlotIds);
+  };
 
   /**
    * POST /bookings { doctorId, slotId } -> Booking (201) | 409 if slot taken
    */
-  async createBooking(payload: {
+  const createBooking = async (payload: {
     doctorId: string;
     slotId: string;
     startsAt?: string;
     endsAt?: string;
-  }): Promise<Booking> {
-    await this.simulateNetwork();
+  }): Promise<Booking> => {
+    await simulateNetwork();
 
     const doctor = MOCK_DOCTORS.find((d) => d.id === payload.doctorId);
     if (!doctor) {
       throw new ApiError(404, 'NOT_FOUND', 'Doctor not found.');
     }
 
-    if (this.controls.forceNextBookingConflict) {
+    if (controls.forceNextBookingConflict) {
       // Consume one-shot conflict so user can also retry another slot cleanly
-      this.controls.forceNextBookingConflict = false;
-      this.bookedSlotIds.add(payload.slotId);
+      controls.forceNextBookingConflict = false;
+      bookedSlotIds.add(payload.slotId);
       throw new ApiError(
         409,
         'CONFLICT',
@@ -154,7 +152,7 @@ class MockBackend {
       );
     }
 
-    if (this.bookedSlotIds.has(payload.slotId)) {
+    if (bookedSlotIds.has(payload.slotId)) {
       throw new ApiError(
         409,
         'CONFLICT',
@@ -164,7 +162,7 @@ class MockBackend {
 
     const parts = payload.slotId.split('_');
     const datePart = parts[1] ?? '2026-12-14';
-    const slots = buildSlotsForDoctorAndDate(payload.doctorId, datePart, this.bookedSlotIds);
+    const slots = buildSlotsForDoctorAndDate(payload.doctorId, datePart, bookedSlotIds);
     const matchingSlot = slots.find((s) => s.id === payload.slotId);
 
     if (matchingSlot && !matchingSlot.available) {
@@ -175,7 +173,7 @@ class MockBackend {
       );
     }
 
-    this.bookedSlotIds.add(payload.slotId);
+    bookedSlotIds.add(payload.slotId);
 
     return {
       id: `bk-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
@@ -190,21 +188,34 @@ class MockBackend {
       status: 'confirmed',
       createdAt: new Date().toISOString(),
     };
-  }
+  };
 
   /**
    * GET /prescriptions
    */
-  async getPrescriptions(): Promise<Prescription[]> {
-    await this.simulateNetwork();
-    if (this.controls.simulateEmptyData) {
+  const getPrescriptions = async (): Promise<Prescription[]> => {
+    await simulateNetwork();
+    if (controls.simulateEmptyData) {
       return [];
     }
     return MOCK_PRESCRIPTIONS.map((rx) => ({
       ...rx,
       medicines: rx.medicines.map((m) => ({ ...m, timing: [...m.timing] })),
     }));
-  }
+  };
+
+  return {
+    getControls,
+    setControls,
+    resetBookedSlots,
+    markSlotTaken,
+    setCustomConfigOverride,
+    getConfig,
+    getDoctors,
+    getSlots,
+    createBooking,
+    getPrescriptions,
+  };
 }
 
-export const mockApi = new MockBackend();
+export const mockApi = createMockBackend();
