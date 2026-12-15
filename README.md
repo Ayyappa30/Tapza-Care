@@ -57,18 +57,26 @@ npm run lint        # npx expo lint (ESLint)
 npm test            # Jest + React Native Testing Library
 ```
 
-### Building an Installable Android `.apk`
+### Download & Install Android APK
+1. Open the [GitHub Releases](https://github.com/Ayyappa30/Tapza-Care/releases) page and download **`app-release.apk`** from the latest release.
+2. On your Android device, tap the downloaded `.apk` file (allow **"Install unknown apps"** for your browser/file manager if prompted) and confirm **Install**.
+3. Alternatively, install via USB debugging from your laptop:
+   ```bash
+   adb install android/app/build/outputs/apk/release/app-release.apk
+   ```
+
+### Building the Android `.apk` Yourself
 Option A — **EAS Build (Cloud, no Android Studio required):**
 ```bash
 npx eas-cli@latest build --platform android --profile preview
 ```
 Option B — **Local Prebuild + Gradle:**
 ```bash
+nvm use
 npx expo prebuild --platform android
 cd android && ./gradlew assembleRelease
 # Output: android/app/build/outputs/apk/release/app-release.apk
 ```
-*(Upload the resulting `.apk` to GitHub Releases and add the direct download link below before submitting.)*
 
 ---
 
@@ -110,4 +118,4 @@ src/
 
 ## Honest Time Spent & Demo Artifacts
 - **Time Spent:** ~4.0 hours across architecture setup, core theme/config/mock engines, Home/Booking/Prescriptions/Profile modules, real-device Expo Go debugging & refactors, Jest verification, and documentation (detailed breakdown in [`AI_LOG.md`](./AI_LOG.md)).
-- **Demo Video & Screenshots:** Add recorded device screenshots and the 2–3 minute walkthrough video under [`/docs`](./docs) before final submission.
+- **Demo Video & Screenshots:** Real-device screenshots (Normal & Sankranti Festival themes, Dark Mode, Booking flow, Prescriptions & Reminders, Profile/Chaos controls) and the demo walkthrough video are included in [`/docs`](./docs).
