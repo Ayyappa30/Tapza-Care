@@ -109,5 +109,5 @@ src/
 ---
 
 ## Honest Time Spent & Demo Artifacts
-- **Time Spent:** ~4.5 hours across architecture setup, core theme/config/mock engines, Home/Booking/Prescriptions/Profile modules, Jest verification, and documentation.
+- **Time Spent:** ~4.0 hours across architecture setup, core theme/config/mock engines, Home/Booking/Prescriptions/Profile modules, real-device Expo Go debugging & refactors, Jest verification, and documentation (detailed breakdown in [`AI_LOG.md`](./AI_LOG.md)).
 - **Demo Video & Screenshots:** Add recorded device screenshots and the 2–3 minute walkthrough video under [`/docs`](./docs) before final submission.
